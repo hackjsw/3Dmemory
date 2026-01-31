@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>我的 3D 记忆博物馆</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+        #info {
+            position: absolute; top: 10px; width: 100%; text-align: center;
+            color: white; font-family: sans-serif; pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="info">正在加载记忆数据...</div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. 场景初始化
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111111); //以此为背景色：深空灰
+        scene.fog = new THREE.FogExp2(0x111111, 0.05); // 增加一点雾气效果，更有氛围感
+
+        // 2. 相机设置
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 15; // 把相机往后拉一点
+
+        // 3. 渲染器
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 4. 控制器 (让你可以用鼠标旋转视角)
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        // 5. 灯光 (没有光就是一片漆黑)
+        const light = new THREE.PointLight(0xffffff, 1000, 100);
+        light.position.set(10, 10, 10);
+        scene.add(light);
+        const ambientLight = new THREE.AmbientLight(0x404040); // 环境光
+        scene.add(ambientLight);
+
+        // --- 核心逻辑：获取 D1 数据并生成物体 ---
+        async function loadMemories() {
+            // 这里替换成你之前的 Cloudflare Worker 地址
+            // 比如: const API_URL = 'https://your-worker.your-name.workers.dev/api/memories'; 
+            
+            // ⚠️ 暂时用模拟数据测试一下
+            const mockData = [
+                { id: 1, content: "部署了第一个 Docker 容器", date: "2025-12-30" },
+                { id: 2, content: "开始学习 Three.js", date: "2026-01-28" },
+                { id: 3, content: "搞定了 CF 订阅转换脚本", date: "2026-01-27" }
+            ];
+
+            const infoDiv = document.getElementById('info');
+            infoDiv.textContent = `加载了 ${mockData.length} 条记忆碎片 (拖动鼠标查看)`;
+
+            // 遍历数据，为每一条记忆生成一个漂浮的方块
+            const geometry = new THREE.BoxGeometry(1, 1, 1);
+            
+            mockData.forEach((memory, index) => {
+                // 随机颜色
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: Math.random() * 0xffffff,
+                    roughness: 0.7,
+                    metalness: 0.3
+                });
+                
+                const cube = new THREE.Mesh(geometry, material);
+
+                // 随机分布在空间中
+                cube.position.x = (Math.random() - 0.5) * 20;
+                cube.position.y = (Math.random() - 0.5) * 10;
+                cube.position.z = (Math.random() - 0.5) * 10;
+
+                // 可以把数据绑定到对象上，方便后续点击交互
+                cube.userData = { memory: memory }; 
+
+                scene.add(cube);
+            });
+        }
+
+        loadMemories();
+
+        // 6. 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            
+            // 让场景稍微旋转一点点，增加动感
+            scene.rotation.y += 0.002;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 窗口大小调整适配
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>
